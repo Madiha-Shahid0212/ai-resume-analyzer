@@ -1,5 +1,8 @@
+from typing import List, Optional
+
 import pdfplumber
 import streamlit as st
+from pydantic import BaseModel, Field
 
 
 def extract_pdf_text(uploaded_file) -> str:
@@ -13,8 +16,45 @@ def extract_pdf_text(uploaded_file) -> str:
     return "\n".join(pages_text)
 
 
-def analyze_resume(resume_text: str):
-    """Placeholder: will turn resume text into structured data and an AI summary."""
+class ContactDetails(BaseModel):
+    """A candidate's basic contact information."""
+
+    name: Optional[str] = None
+    email: Optional[str] = None
+    phone: Optional[str] = None
+    location: Optional[str] = None
+
+
+class WorkExperience(BaseModel):
+    """One job entry in a candidate's work history."""
+
+    job_title: Optional[str] = None
+    company: Optional[str] = None
+    dates: Optional[str] = None
+    responsibilities: List[str] = Field(default_factory=list)
+
+
+class EducationEntry(BaseModel):
+    """One qualification in a candidate's education history."""
+
+    qualification: Optional[str] = None
+    institution: Optional[str] = None
+    dates: Optional[str] = None
+
+
+class ResumeAnalysis(BaseModel):
+    """The full structured result the AI will eventually produce for a resume."""
+
+    contact: ContactDetails = Field(default_factory=ContactDetails)
+    work_experience: List[WorkExperience] = Field(default_factory=list)
+    technical_skills: List[str] = Field(default_factory=list)
+    professional_skills: List[str] = Field(default_factory=list)
+    education: List[EducationEntry] = Field(default_factory=list)
+    summary: Optional[str] = None
+
+
+def analyze_resume(resume_text: str) -> ResumeAnalysis:
+    """Placeholder: will turn resume text into a ResumeAnalysis using an AI model."""
     raise NotImplementedError
 
 
