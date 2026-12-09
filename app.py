@@ -151,33 +151,37 @@ def render_resume_analysis(analysis: ResumeAnalysis) -> None:
     st.header("Analysis Result")
 
     st.subheader("Candidate Details")
-    st.write(f"**Name:** {_or_not_found(analysis.contact.name)}")
-    st.write(f"**Email:** {_or_not_found(analysis.contact.email)}")
-    st.write(f"**Phone:** {_or_not_found(analysis.contact.phone)}")
-    st.write(f"**Location:** {_or_not_found(analysis.contact.location)}")
+    col1, col2 = st.columns(2)
+    with col1:
+        st.write(f"**Name:** {_or_not_found(analysis.contact.name)}")
+        st.write(f"**Email:** {_or_not_found(analysis.contact.email)}")
+    with col2:
+        st.write(f"**Phone:** {_or_not_found(analysis.contact.phone)}")
+        st.write(f"**Location:** {_or_not_found(analysis.contact.location)}")
 
+    st.divider()
     st.subheader("AI-Generated Summary")
     st.write(_or_not_found(analysis.summary))
 
+    st.divider()
     st.subheader("Technical Skills")
     if analysis.technical_skills:
-        for skill in analysis.technical_skills:
-            st.markdown(f"- {skill}")
+        st.write(", ".join(analysis.technical_skills))
     else:
         st.write("No technical skills found in the resume.")
 
     st.subheader("Professional Skills")
     if analysis.professional_skills:
-        for skill in analysis.professional_skills:
-            st.markdown(f"- {skill}")
+        st.write(", ".join(analysis.professional_skills))
     else:
         st.write("No professional skills found in the resume.")
 
+    st.divider()
     st.subheader("Work Experience")
     if analysis.work_experience:
         for job in analysis.work_experience:
             st.markdown(f"**{_or_not_found(job.job_title)}** — {_or_not_found(job.company)}")
-            st.write(f"Dates: {_or_not_found(job.dates)}")
+            st.caption(f"Dates: {_or_not_found(job.dates)}")
             if job.responsibilities:
                 for item in job.responsibilities:
                     st.markdown(f"- {item}")
@@ -186,11 +190,12 @@ def render_resume_analysis(analysis: ResumeAnalysis) -> None:
     else:
         st.write("No work experience found in the resume.")
 
+    st.divider()
     st.subheader("Education")
     if analysis.education:
         for entry in analysis.education:
             st.markdown(f"**{_or_not_found(entry.qualification)}** — {_or_not_found(entry.institution)}")
-            st.write(f"Dates: {_or_not_found(entry.dates)}")
+            st.caption(f"Dates: {_or_not_found(entry.dates)}")
     else:
         st.write("No education found in the resume.")
 
@@ -198,13 +203,14 @@ def render_resume_analysis(analysis: ResumeAnalysis) -> None:
         st.json(analysis.model_dump())
 
 
-st.set_page_config(page_title="AI Resume Analyzer", page_icon="📄")
+st.set_page_config(page_title="AI Resume Analyzer", page_icon="📄", layout="centered")
 
 st.title("AI Resume Analyzer")
 st.write(
     "Upload a PDF resume to extract candidate details, work experience, "
     "skills, education, and get an AI-generated summary."
 )
+st.caption("How it works: Upload PDF → Extract Text → Analyze Resume")
 
 if "extracted_text" not in st.session_state:
     st.session_state.extracted_text = None
@@ -213,60 +219,61 @@ if "resume_analysis" not in st.session_state:
 if "analyzed_file_id" not in st.session_state:
     st.session_state.analyzed_file_id = None
 
-uploaded_file = st.file_uploader("Upload a resume (PDF)", type=["pdf"])
+with st.container(border=True):
+    uploaded_file = st.file_uploader("Upload a resume (PDF)", type=["pdf"])
 
-if uploaded_file is not None and uploaded_file.file_id != st.session_state.analyzed_file_id:
-    st.session_state.extracted_text = None
-    st.session_state.resume_analysis = None
-    st.session_state.analyzed_file_id = uploaded_file.file_id
-
-if uploaded_file is not None and st.button("Extract Text"):
-    try:
-        st.session_state.extracted_text = extract_pdf_text(uploaded_file)
-    except Exception:
+    if uploaded_file is not None and uploaded_file.file_id != st.session_state.analyzed_file_id:
         st.session_state.extracted_text = None
-        st.error(
-            "Could not read this PDF. It may be corrupted or password-protected."
-        )
-
-if st.session_state.extracted_text is not None:
-    if st.session_state.extracted_text.strip():
-        with st.expander("Preview extracted text"):
-            st.text(st.session_state.extracted_text)
-    else:
-        st.warning(
-            "No readable text found. Please upload a text-based PDF "
-            "(not a scanned image)."
-        )
-
-resume_text = st.session_state.extracted_text
-has_readable_text = bool(resume_text and resume_text.strip())
-
-if has_readable_text:
-    st.caption(
-        "Clicking \"Analyze Resume\" sends the extracted resume text above to "
-        "Groq for analysis."
-    )
-    if st.button("Analyze Resume"):
         st.session_state.resume_analysis = None
-        with st.spinner("Analyzing resume with Groq..."):
-            try:
-                st.session_state.resume_analysis = analyze_resume(resume_text)
-            except RuntimeError as exc:
-                st.error(str(exc))
-            except groq.AuthenticationError:
-                st.error("Groq authentication failed. Check your GROQ_API_KEY.")
-            except groq.RateLimitError:
-                st.error("Groq rate limit reached. Please wait and try again.")
-            except groq.APIConnectionError:
-                st.error("Could not connect to Groq. Check your internet connection.")
-            except groq.APIStatusError as exc:
-                st.error(f"Groq returned an error (status {exc.status_code}).")
-            except (ValidationError, ValueError):
-                st.error(
-                    "Groq returned data that didn't match the expected format. "
-                    "Please try again."
-                )
+        st.session_state.analyzed_file_id = uploaded_file.file_id
+
+    if uploaded_file is not None and st.button("Extract Text"):
+        try:
+            st.session_state.extracted_text = extract_pdf_text(uploaded_file)
+        except Exception:
+            st.session_state.extracted_text = None
+            st.error(
+                "Could not read this PDF. It may be corrupted or password-protected."
+            )
+
+    if st.session_state.extracted_text is not None:
+        if st.session_state.extracted_text.strip():
+            with st.expander("Preview extracted text"):
+                st.text(st.session_state.extracted_text)
+        else:
+            st.warning(
+                "No readable text found. Please upload a text-based PDF "
+                "(not a scanned image)."
+            )
+
+    resume_text = st.session_state.extracted_text
+    has_readable_text = bool(resume_text and resume_text.strip())
+
+    if has_readable_text:
+        st.caption(
+            "Clicking \"Analyze Resume\" sends the extracted resume text above to "
+            "Groq for analysis."
+        )
+        if st.button("Analyze Resume"):
+            st.session_state.resume_analysis = None
+            with st.spinner("Analyzing resume with Groq..."):
+                try:
+                    st.session_state.resume_analysis = analyze_resume(resume_text)
+                except RuntimeError as exc:
+                    st.error(str(exc))
+                except groq.AuthenticationError:
+                    st.error("Groq authentication failed. Check your GROQ_API_KEY.")
+                except groq.RateLimitError:
+                    st.error("Groq rate limit reached. Please wait and try again.")
+                except groq.APIConnectionError:
+                    st.error("Could not connect to Groq. Check your internet connection.")
+                except groq.APIStatusError as exc:
+                    st.error(f"Groq returned an error (status {exc.status_code}).")
+                except (ValidationError, ValueError):
+                    st.error(
+                        "Groq returned data that didn't match the expected format. "
+                        "Please try again."
+                    )
 
 if st.session_state.resume_analysis is not None:
     render_resume_analysis(st.session_state.resume_analysis)
