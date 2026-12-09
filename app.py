@@ -248,6 +248,7 @@ if has_readable_text:
         "Groq for analysis."
     )
     if st.button("Analyze Resume"):
+        st.session_state.resume_analysis = None
         with st.spinner("Analyzing resume with Groq..."):
             try:
                 st.session_state.resume_analysis = analyze_resume(resume_text)
