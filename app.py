@@ -159,11 +159,9 @@ def render_resume_analysis(analysis: ResumeAnalysis) -> None:
         st.write(f"**Phone:** {_or_not_found(analysis.contact.phone)}")
         st.write(f"**Location:** {_or_not_found(analysis.contact.location)}")
 
-    st.divider()
     st.subheader("AI-Generated Summary")
     st.write(_or_not_found(analysis.summary))
 
-    st.divider()
     st.subheader("Technical Skills")
     if analysis.technical_skills:
         st.write(", ".join(analysis.technical_skills))
@@ -176,7 +174,6 @@ def render_resume_analysis(analysis: ResumeAnalysis) -> None:
     else:
         st.write("No professional skills found in the resume.")
 
-    st.divider()
     st.subheader("Work Experience")
     if analysis.work_experience:
         for job in analysis.work_experience:
@@ -190,7 +187,6 @@ def render_resume_analysis(analysis: ResumeAnalysis) -> None:
     else:
         st.write("No work experience found in the resume.")
 
-    st.divider()
     st.subheader("Education")
     if analysis.education:
         for entry in analysis.education:
@@ -227,7 +223,7 @@ with st.container(border=True):
         st.session_state.resume_analysis = None
         st.session_state.analyzed_file_id = uploaded_file.file_id
 
-    if uploaded_file is not None and st.button("Extract Text"):
+    if uploaded_file is not None and st.button("Extract Text", type="secondary"):
         try:
             st.session_state.extracted_text = extract_pdf_text(uploaded_file)
         except Exception:
@@ -254,7 +250,7 @@ with st.container(border=True):
             "Clicking \"Analyze Resume\" sends the extracted resume text above to "
             "Groq for analysis."
         )
-        if st.button("Analyze Resume"):
+        if st.button("Analyze Resume", type="primary"):
             st.session_state.resume_analysis = None
             with st.spinner("Analyzing resume with Groq..."):
                 try:
